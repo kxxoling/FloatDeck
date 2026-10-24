@@ -117,4 +117,16 @@
     <string name="help_and_about">Aide et à propos</string>
     <string name="wallpaper_settings_title">Réglages du fond d\'écran</string>
     <string name="select_template_hint">Choisissez d\'abord un modèle pour ajuster le fond d\'écran</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">Placement des portraits</string>
+    <string name="placement_scene_lock">Écran de verrouillage</string>
+    <string name="placement_scene_home">Écran d\'accueil</string>
+    <string name="placement_preview_portrait">Portrait</string>
+    <string name="placement_preview_landscape">Paysage</string>
+    <string name="placement_lock_desc">Espace entre les portraits de l\'écran de verrouillage et les bords de l\'écran</string>
+    <string name="placement_home_desc">Espace entre les colonnes de l\'écran d\'accueil et les bords de l\'écran</string>
+    <string name="placement_margin_top">Marge supérieure</string>
+    <string name="placement_margin_bottom">Marge inférieure</string>
+    <string name="placement_margin_sides">Marges latérales</string>
 </resources>

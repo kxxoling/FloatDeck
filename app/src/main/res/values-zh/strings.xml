@@ -117,4 +117,16 @@
     <string name="help_and_about">帮助与关于</string>
     <string name="wallpaper_settings_title">壁纸设置</string>
     <string name="select_template_hint">先选择一个模板，即可调整壁纸效果</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">立绘摆放区域</string>
+    <string name="placement_scene_lock">锁屏</string>
+    <string name="placement_scene_home">桌面</string>
+    <string name="placement_preview_portrait">竖屏</string>
+    <string name="placement_preview_landscape">横屏</string>
+    <string name="placement_lock_desc">锁屏立绘与屏幕边缘的距离</string>
+    <string name="placement_home_desc">桌面两列立绘与屏幕左右边缘的距离</string>
+    <string name="placement_margin_top">上边距</string>
+    <string name="placement_margin_bottom">下边距</string>
+    <string name="placement_margin_sides">左右边距</string>
 </resources>

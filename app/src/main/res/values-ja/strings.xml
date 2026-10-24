@@ -117,4 +117,16 @@
     <string name="help_and_about">ヘルプと情報</string>
     <string name="wallpaper_settings_title">壁紙の設定</string>
     <string name="select_template_hint">テンプレートを選ぶと壁紙の動作を調整できます</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">立ち絵の配置範囲</string>
+    <string name="placement_scene_lock">ロック画面</string>
+    <string name="placement_scene_home">ホーム画面</string>
+    <string name="placement_preview_portrait">縦向き</string>
+    <string name="placement_preview_landscape">横向き</string>
+    <string name="placement_lock_desc">ロック画面で立ち絵と画面の端の間の余白</string>
+    <string name="placement_home_desc">ホーム画面で各列と画面の左右の端の間の余白</string>
+    <string name="placement_margin_top">上の余白</string>
+    <string name="placement_margin_bottom">下の余白</string>
+    <string name="placement_margin_sides">左右の余白</string>
 </resources>

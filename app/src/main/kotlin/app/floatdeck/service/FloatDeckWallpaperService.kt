@@ -11,6 +11,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import androidx.core.content.ContextCompat
+import app.floatdeck.data.PlacementMargins
 import app.floatdeck.data.RemoteTemplateLoader
 import app.floatdeck.data.TemplateDef
 import app.floatdeck.data.Templates
@@ -33,6 +34,15 @@ private const val KEY_SWAY_ENABLED = "sway_enabled"
 private const val KEY_SWAY_AMPLITUDE = "sway_amplitude"
 private const val KEY_PORTRAIT_TILT = "portrait_tilt"
 private const val KEY_PORTRAIT_TILT_SYMMETRIC = "portrait_tilt_symmetric"
+
+/** Reads the portrait placement margins from the settings mirror, each with its own default. */
+private fun readPlacementMargins(prefs: SharedPreferences): PlacementMargins =
+    PlacementMargins(
+        lockTop = prefs.getFloat(PlacementMargins.PREF_LOCK_TOP, PlacementMargins.LOCK_TOP),
+        lockBottom = prefs.getFloat(PlacementMargins.PREF_LOCK_BOTTOM, PlacementMargins.LOCK_BOTTOM),
+        lockSide = prefs.getFloat(PlacementMargins.PREF_LOCK_SIDE, PlacementMargins.LOCK_SIDE),
+        homeSide = prefs.getFloat(PlacementMargins.PREF_HOME_SIDE, PlacementMargins.HOME_SIDE),
+    )
 
 /**
  * FloatDeck 动态壁纸服务入口。
@@ -85,6 +95,11 @@ class FloatDeckWallpaperService : WallpaperService() {
                         }
                     glThread?.updateSwayAmplitude(amplitude)
                 }
+                PlacementMargins.PREF_LOCK_TOP,
+                PlacementMargins.PREF_LOCK_BOTTOM,
+                PlacementMargins.PREF_LOCK_SIDE,
+                PlacementMargins.PREF_HOME_SIDE,
+                -> glThread?.updatePlacementMargins(readPlacementMargins(prefs))
                 // The template's own template.json was rewritten (e.g. background zoom); hot-reload
                 Templates.KEY_TEMPLATE_REVISION -> glThread?.requestReload()
             }
@@ -398,6 +413,14 @@ class GLWallpaperThread(
         renderer.portraitTiltSymmetric = symmetric
     }
 
+    /**
+     * Applies the portrait placement margins from settings.
+     * No template reload needed: the renderer reads the field every frame.
+     */
+    fun updatePlacementMargins(margins: PlacementMargins) {
+        renderer.placementMargins = margins
+    }
+
     override fun run() {
         if (!initEGL()) {
             Log.e(TAG, "EGL initialization failed")
@@ -659,6 +682,7 @@ class GLWallpaperThread(
         renderer.swayAmplitude = if (prefs.getBoolean(KEY_SWAY_ENABLED, true)) prefs.getFloat(KEY_SWAY_AMPLITUDE, 1f) else 0f
         renderer.portraitTiltDegrees = prefs.getFloat(KEY_PORTRAIT_TILT, 0f)
         renderer.portraitTiltSymmetric = prefs.getBoolean(KEY_PORTRAIT_TILT_SYMMETRIC, true)
+        renderer.placementMargins = readPlacementMargins(prefs)
 
         // 尝试从远程模板加载，再从 assets 加载
         val remoteLoader = RemoteTemplateLoader(context)

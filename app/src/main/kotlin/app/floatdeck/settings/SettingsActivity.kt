@@ -548,6 +548,9 @@ fun SettingsScreen(
                                         onSwayChange = { scope.launch { repo.setSwayEnabled(it) } },
                                         swaySetting = { SwayAmplitudeSetting(repo = repo) },
                                 tiltAdjust = { PortraitTiltSetting(repo = repo) },
+                                        placementSetting = {
+                                            PlacementSettings(repo = repo, templateId = currentId)
+                                        },
                                         frameRateOptions = frameRateOptions,
                                         currentFrameRateMode = currentFrameRateMode,
                                         onFrameRateChange = { scope.launch { repo.setFrameRateMode(it) } },
@@ -588,6 +591,7 @@ fun SettingsScreen(
                                 onSwayChange = { scope.launch { repo.setSwayEnabled(it) } },
                                 swaySetting = { SwayAmplitudeSetting(repo = repo) },
                                 tiltAdjust = { PortraitTiltSetting(repo = repo) },
+                                placementSetting = { PlacementSettings(repo = repo, templateId = templateId) },
                                 frameRateOptions = frameRateOptions,
                                 currentFrameRateMode = currentFrameRateMode,
                                 onFrameRateChange = { scope.launch { repo.setFrameRateMode(it) } },
@@ -1001,7 +1005,7 @@ private fun TemplateSection(
 }
 
 /** Wallpaper settings (template-scoped), grouped into labeled cards:
- * portraits (effect/drag/sway), parallax & background, performance. */
+ * portraits (effect/drag/sway), placement, parallax & background, performance. */
 /** Bold header at the top of a settings group card. */
 @Composable
 private fun SettingsGroupLabel(titleRes: Int) {
@@ -1023,6 +1027,7 @@ private fun BehaviorSection(
     onSwayChange: (Boolean) -> Unit,
     swaySetting: @Composable () -> Unit = {},
     tiltAdjust: @Composable () -> Unit = {},
+    placementSetting: @Composable () -> Unit = {},
     frameRateOptions: List<Pair<String, String>>,
     currentFrameRateMode: String,
     onFrameRateChange: (String) -> Unit,
@@ -1063,6 +1068,11 @@ private fun BehaviorSection(
         }
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 8.dp)) { swaySetting() }
         Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 8.dp)) { tiltAdjust() }
+    }
+    Spacer(Modifier.height(16.dp))
+    GroupCard {
+        SettingsGroupLabel(R.string.settings_group_placement)
+        Box(Modifier.padding(start = 18.dp, end = 18.dp, top = 2.dp, bottom = 8.dp)) { placementSetting() }
     }
     Spacer(Modifier.height(16.dp))
     GroupCard {

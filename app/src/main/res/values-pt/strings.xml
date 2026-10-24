@@ -117,4 +117,16 @@
     <string name="help_and_about">Ajuda e sobre</string>
     <string name="wallpaper_settings_title">Configurações do papel de parede</string>
     <string name="select_template_hint">Escolha um modelo para ajustar o papel de parede</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">Posição dos retratos</string>
+    <string name="placement_scene_lock">Tela de bloqueio</string>
+    <string name="placement_scene_home">Tela inicial</string>
+    <string name="placement_preview_portrait">Vertical</string>
+    <string name="placement_preview_landscape">Horizontal</string>
+    <string name="placement_lock_desc">Espaço entre os retratos da tela de bloqueio e as bordas da tela</string>
+    <string name="placement_home_desc">Espaço entre as colunas da tela inicial e as bordas da tela</string>
+    <string name="placement_margin_top">Margem superior</string>
+    <string name="placement_margin_bottom">Margem inferior</string>
+    <string name="placement_margin_sides">Margens laterais</string>
 </resources>

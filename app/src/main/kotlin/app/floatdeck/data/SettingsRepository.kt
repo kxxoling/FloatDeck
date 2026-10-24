@@ -35,6 +35,10 @@ class SettingsRepository(
         private val KEY_SWAY_AMPLITUDE = floatPreferencesKey("sway_amplitude")
         private val KEY_PORTRAIT_TILT = floatPreferencesKey("portrait_tilt")
         private val KEY_PORTRAIT_TILT_SYMMETRIC = booleanPreferencesKey("portrait_tilt_symmetric")
+        private val KEY_PLACEMENT_LOCK_TOP = floatPreferencesKey(PlacementMargins.PREF_LOCK_TOP)
+        private val KEY_PLACEMENT_LOCK_BOTTOM = floatPreferencesKey(PlacementMargins.PREF_LOCK_BOTTOM)
+        private val KEY_PLACEMENT_LOCK_SIDE = floatPreferencesKey(PlacementMargins.PREF_LOCK_SIDE)
+        private val KEY_PLACEMENT_HOME_SIDE = floatPreferencesKey(PlacementMargins.PREF_HOME_SIDE)
     }
 
     /** 当前选中的模板 ID。 */
@@ -196,6 +200,35 @@ class SettingsRepository(
             .getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
             .edit()
             .putBoolean("portrait_tilt_symmetric", value)
+            .apply()
+    }
+
+    /** Portrait placement margins, defaulting to [PlacementMargins.DEFAULT]. */
+    val placementMargins: Flow<PlacementMargins> =
+        context.dataStore.data.map { prefs ->
+            PlacementMargins(
+                lockTop = prefs[KEY_PLACEMENT_LOCK_TOP] ?: PlacementMargins.LOCK_TOP,
+                lockBottom = prefs[KEY_PLACEMENT_LOCK_BOTTOM] ?: PlacementMargins.LOCK_BOTTOM,
+                lockSide = prefs[KEY_PLACEMENT_LOCK_SIDE] ?: PlacementMargins.LOCK_SIDE,
+                homeSide = prefs[KEY_PLACEMENT_HOME_SIDE] ?: PlacementMargins.HOME_SIDE,
+            )
+        }
+
+    /** Save the portrait placement margins. */
+    suspend fun setPlacementMargins(margins: PlacementMargins) {
+        context.dataStore.edit { prefs ->
+            prefs[KEY_PLACEMENT_LOCK_TOP] = margins.lockTop
+            prefs[KEY_PLACEMENT_LOCK_BOTTOM] = margins.lockBottom
+            prefs[KEY_PLACEMENT_LOCK_SIDE] = margins.lockSide
+            prefs[KEY_PLACEMENT_HOME_SIDE] = margins.homeSide
+        }
+        context
+            .getSharedPreferences("settings_prefs", Context.MODE_PRIVATE)
+            .edit()
+            .putFloat(PlacementMargins.PREF_LOCK_TOP, margins.lockTop)
+            .putFloat(PlacementMargins.PREF_LOCK_BOTTOM, margins.lockBottom)
+            .putFloat(PlacementMargins.PREF_LOCK_SIDE, margins.lockSide)
+            .putFloat(PlacementMargins.PREF_HOME_SIDE, margins.homeSide)
             .apply()
     }
 }

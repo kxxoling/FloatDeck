@@ -117,4 +117,16 @@
     <string name="help_and_about">Справка и о программе</string>
     <string name="wallpaper_settings_title">Настройки обоев</string>
     <string name="select_template_hint">Сначала выберите шаблон, чтобы настроить поведение обоев</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">Расположение персонажей</string>
+    <string name="placement_scene_lock">Экран блокировки</string>
+    <string name="placement_scene_home">Главный экран</string>
+    <string name="placement_preview_portrait">Вертикально</string>
+    <string name="placement_preview_landscape">Горизонтально</string>
+    <string name="placement_lock_desc">Отступ от краёв экрана до персонажей на экране блокировки</string>
+    <string name="placement_home_desc">Отступ от краёв экрана до колонок на главном экране</string>
+    <string name="placement_margin_top">Верхний отступ</string>
+    <string name="placement_margin_bottom">Нижний отступ</string>
+    <string name="placement_margin_sides">Боковые отступы</string>
 </resources>

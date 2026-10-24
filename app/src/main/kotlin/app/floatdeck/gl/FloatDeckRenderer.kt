@@ -5,6 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.opengl.GLES30
 import android.opengl.Matrix
+import app.floatdeck.data.PlacementMargins
 import app.floatdeck.data.TemplateConfig
 import java.nio.FloatBuffer
 import kotlin.math.abs
@@ -159,10 +160,8 @@ class FloatDeckRenderer(
     private var uniformBackgroundAlpha = 0
 
     // ------------------------------------------------------------------
-    // 布局常量
+    // Runtime settings (applied by the wallpaper service)
     // ------------------------------------------------------------------
-    private val portraitHeightScreenFraction = 0.24f
-    private val portraitAspectRatio = 0.5f
 
     /** 当前立绘特效。由壁纸服务从 SharedPreferences 读取后设置。 */
     var portraitEffect: Int = 0 // 0=无, 1=碎碎冰, 2=炫彩
@@ -183,6 +182,10 @@ class FloatDeckRenderer(
     /** User background zoom multiplier (1 = exact cover). Loaded by the wallpaper service from the template's own template.json. */
     @Volatile
     var backgroundZoom = 1f
+
+    /** Portrait placement margins; adjustable from settings. */
+    @Volatile
+    var placementMargins: PlacementMargins = PlacementMargins.DEFAULT
 
     // ------------------------------------------------------------------
     // 触控
@@ -562,22 +565,24 @@ class FloatDeckRenderer(
 
             // ---- 位置计算 ----
 
-            // 锁屏位置（使用当前布局）
+            // Lock-screen position (current layout)
             val (lockedCenterX, lockedCenterY) = calculateLockedPosition(globalIndex, totalCount)
-            val lockedScale = 0.85f
-            val lockedRotation = (globalIndex - totalCount / 2) * 2.5f
+            val lockedScale = LOCKED_SCALE
+            val lockedRotation = lockCardRotation(globalIndex, totalCount)
 
-            // 解锁位置（两侧边缘）
-            val unlockedEdgeX = if (isOnLeftSide) 0.05f else 0.95f
-            val unlockedEdgeY = calculateUnlockedY(sideIndex, sideCount)
-            val unlockedScale = 0.64f
-            val unlockedRotation =
-                if (isOnLeftSide) -7.2f + sideIndex * 1.8f else 7.2f - sideIndex * 1.8f
+            // Home-screen position (one column per side, its outer edge on the side margin)
+            val homeCard = homeCardRatio(screenWidthPixels / screenHeightPixels)
+            val unlocked =
+                homeColumnPosition(isOnLeftSide, sideIndex, sideCount, placementMargins.homeSide, homeCard.first)
+            val unlockedX = unlocked[0]
+            val unlockedY = unlocked[1]
+            val unlockedScale = UNLOCKED_SCALE
+            val unlockedRotation = homeColumnRotation(isOnLeftSide, sideIndex)
 
             // ---- 插值 ----
 
-            var drawX = lerp(unlockedEdgeX, lockedCenterX, transitionT) * screenWidthPixels
-            var drawY = lerp(unlockedEdgeY, lockedCenterY, transitionT) * screenHeightPixels
+            var drawX = lerp(unlockedX, lockedCenterX, transitionT) * screenWidthPixels
+            var drawY = lerp(unlockedY, lockedCenterY, transitionT) * screenHeightPixels
             val drawScale = lerp(unlockedScale, lockedScale, transitionT)
             val tiltOffset = if (portraitTiltSymmetric && !isOnLeftSide) -portraitTiltDegrees else portraitTiltDegrees
             val drawRotation = lerp(unlockedRotation, lockedRotation, transitionT) + tiltOffset
@@ -608,8 +613,8 @@ class FloatDeckRenderer(
 
             // ---- 绘制 ----
 
-            val portraitHeightPixels = screenHeightPixels * portraitHeightScreenFraction * drawScale
-            val portraitWidthPixels = portraitHeightPixels * portraitAspectRatio
+            val portraitHeightPixels = screenHeightPixels * PORTRAIT_HEIGHT_FRACTION * drawScale
+            val portraitWidthPixels = portraitHeightPixels * PORTRAIT_ASPECT_RATIO
 
             val modelMatrix = FloatArray(16)
             Matrix.setIdentityM(modelMatrix, 0)
@@ -664,43 +669,8 @@ class FloatDeckRenderer(
     ): Pair<Float, Float> {
         if (!layoutSelected && portraitStates.isNotEmpty()) selectRandomLayout()
 
-        val rows = currentLockLayout.rows
-        // 确定立绘在哪一行、哪一列
-        var remaining = index
-        var targetRow = 0
-        var colInRow = 0
-        for ((rowIdx, count) in rows.withIndex()) {
-            if (remaining < count) {
-                targetRow = rowIdx
-                colInRow = remaining
-                break
-            }
-            remaining -= count
-        }
-
-        val totalRows = rows.size
-        val colsInRow = rows[targetRow]
-
-        // 居中该行
-        val rowWidth = (colsInRow - 1) * 0.1f
-        val startX = 0.5f - rowWidth / 2f
-
-        val xRatio = (startX + colInRow * 0.1f).coerceIn(0.05f, 0.95f)
-        val yRatio =
-            (0.2f + targetRow * (0.6f / (totalRows - 1).coerceAtLeast(1)))
-                .coerceIn(0.1f, 0.9f)
-
-        return Pair(xRatio, yRatio)
-    }
-
-    private fun calculateUnlockedY(
-        sideIndex: Int,
-        sideCount: Int,
-    ): Float {
-        val yStart = 0.12f
-        val yEnd = 0.88f
-        val yStep = (yEnd - yStart) / (sideCount - 1).coerceAtLeast(1)
-        return (yStart + sideIndex * yStep).coerceIn(0.1f, 0.9f)
+        val (cardWidth, cardHeight) = lockedCardRatio(screenWidthPixels / screenHeightPixels)
+        return lockedGridPosition(index, currentLockLayout.rows, placementMargins, cardWidth, cardHeight)
     }
 
     /**
@@ -713,7 +683,7 @@ class FloatDeckRenderer(
         val frequencyVariation = ((seed shr 8 and 0xFF) % 30 - 15) / 100f
         val phaseOffset = (seed shr 16 and 0xFF) / 255f * 3.14f
 
-        val portraitHeight = screenHeightPixels * portraitHeightScreenFraction * 0.85f
+        val portraitHeight = screenHeightPixels * PORTRAIT_HEIGHT_FRACTION * LOCKED_SCALE
         val maxAmplitude = portraitHeight * 0.08f
         val amplitude = maxAmplitude * (1f + amplitudeVariation)
         val frequency = 0.8f * (1f + frequencyVariation)
@@ -857,18 +827,22 @@ class FloatDeckRenderer(
         val t = transitionProgress
 
         val (lockedX, lockedY) = calculateLockedPosition(globalIndex, totalCount)
-        val lockedScale = 0.85f
+        val lockedScale = LOCKED_SCALE
 
-        val unlockedX = if (isOnLeftSide) 0.05f else 0.95f
-        val unlockedY = calculateUnlockedY(sideIndex, sideCount)
-        val unlockedScale = 0.64f
+        // Same placement math as drawing: one column per side.
+        val (homeCardWidth, _) = homeCardRatio(screenWidthPixels / screenHeightPixels)
+        val unlocked =
+            homeColumnPosition(isOnLeftSide, sideIndex, sideCount, placementMargins.homeSide, homeCardWidth)
+        val unlockedX = unlocked[0]
+        val unlockedY = unlocked[1]
+        val unlockedScale = UNLOCKED_SCALE
 
         val centerX = lerp(unlockedX, lockedX, t) * screenWidthPixels + state.offsetX
         val centerY = lerp(unlockedY, lockedY, t) * screenHeightPixels + state.offsetY
         val scale = lerp(unlockedScale, lockedScale, t)
 
-        val height = screenHeightPixels * portraitHeightScreenFraction * scale
-        val width = height * portraitAspectRatio
+        val height = screenHeightPixels * PORTRAIT_HEIGHT_FRACTION * scale
+        val width = height * PORTRAIT_ASPECT_RATIO
 
         return floatArrayOf(
             centerX - width / 2,
@@ -894,6 +868,135 @@ class FloatDeckRenderer(
         // Upper bound for the user background zoom; the pan exists to fix
         // aspect-ratio framing, not to create a zoom effect
         internal const val MAX_BACKGROUND_ZOOM = 2f
+
+        /** Card proportions shared with the settings preview. */
+        internal const val PORTRAIT_HEIGHT_FRACTION = 0.24f
+        internal const val PORTRAIT_ASPECT_RATIO = 0.5f
+
+        /** Vertical span of the home-screen columns. */
+        internal const val UNLOCKED_REGION_TOP = 0.12f
+        internal const val UNLOCKED_REGION_BOTTOM = 0.88f
+
+        /** Card scales for the two states, shared by drawing and hit-testing. */
+        internal const val LOCKED_SCALE = 0.85f
+        internal const val UNLOCKED_SCALE = 0.64f
+
+        /**
+         * Card size as (width / screen width, height / screen height) on a
+         * screen with the given width/height ratio. Pure function for unit
+         * testing and the settings preview.
+         */
+        internal fun lockedCardRatio(screenAspect: Float): Pair<Float, Float> = cardRatio(screenAspect, LOCKED_SCALE)
+
+        /** See [lockedCardRatio]; the card size in a home-screen column. */
+        internal fun homeCardRatio(screenAspect: Float): Pair<Float, Float> = cardRatio(screenAspect, UNLOCKED_SCALE)
+
+        private fun cardRatio(
+            screenAspect: Float,
+            scale: Float,
+        ): Pair<Float, Float> {
+            val height = PORTRAIT_HEIGHT_FRACTION * scale
+            return Pair(height * PORTRAIT_ASPECT_RATIO / screenAspect, height)
+        }
+
+        /** Rows of the lock layout the settings preview draws for an orientation. */
+        internal fun previewLockRows(isLandscape: Boolean): List<Int> =
+            (if (isLandscape) LANDSCAPE_LAYOUTS else PORTRAIT_LAYOUTS)[0].rows
+
+        /** How many of [totalCount] portraits form the left home-screen column. */
+        internal fun leftColumnCount(totalCount: Int): Int = (totalCount + 1) / 2
+
+        /** Resting rotation (degrees) of a lock-screen card; fans the deck out around its centre. */
+        internal fun lockCardRotation(
+            index: Int,
+            totalCount: Int,
+        ): Float = (index - totalCount / 2) * 2.5f
+
+        /** Resting rotation (degrees) of a card in a home-screen column. */
+        internal fun homeColumnRotation(
+            isLeft: Boolean,
+            sideIndex: Int,
+        ): Float = if (isLeft) -7.2f + sideIndex * 1.8f else 7.2f - sideIndex * 1.8f
+
+        /**
+         * Computes the default lock-screen position for one portrait as
+         * (x, y) ratios of the screen. The grid fills the area left free by
+         * the margins, so the outer cards' edges sit on the margin lines.
+         * All rows share the pitch of the widest one and narrower rows are
+         * centred. Where the area is shorter than a card, the rows collapse
+         * onto the area's centre instead of spilling out. Pure function for
+         * unit testing and the settings preview.
+         *
+         * @param rows cards per row of the chosen layout, e.g. listOf(4, 4, 4)
+         * @param cardWidth card width as a fraction of the screen width
+         * @param cardHeight card height as a fraction of the screen height
+         */
+        internal fun lockedGridPosition(
+            index: Int,
+            rows: List<Int>,
+            margins: PlacementMargins,
+            cardWidth: Float,
+            cardHeight: Float,
+        ): Pair<Float, Float> {
+            var remaining = index
+            var targetRow = 0
+            var colInRow = 0
+            for ((rowIdx, count) in rows.withIndex()) {
+                if (remaining < count) {
+                    targetRow = rowIdx
+                    colInRow = remaining
+                    break
+                }
+                remaining -= count
+            }
+
+            val areaTop = margins.lockTop
+            val areaBottom = 1f - margins.lockBottom
+            val y =
+                if (areaBottom - areaTop >= cardHeight && rows.size > 1) {
+                    areaTop + cardHeight / 2f +
+                        targetRow * (areaBottom - areaTop - cardHeight) / (rows.size - 1)
+                } else {
+                    (areaTop + areaBottom) / 2f
+                }
+
+            val areaWidth = (1f - 2f * margins.lockSide).coerceAtLeast(0f)
+            val widestRow = rows.maxOrNull() ?: 1
+            val pitch = (areaWidth - cardWidth).coerceAtLeast(0f) / (widestRow - 1).coerceAtLeast(1)
+            val x = 0.5f + (colInRow - (rows[targetRow] - 1) / 2f) * pitch
+
+            return Pair(x, y)
+        }
+
+        /**
+         * Computes the default home-screen position for one portrait as
+         * (x, y) ratios of the screen. Each side is a single column whose
+         * outer edge sits on the side margin, with the cards spread evenly
+         * down the fixed vertical span. Pure function for unit testing and
+         * the settings preview.
+         *
+         * @param cardWidth card width as a fraction of the screen width
+         */
+        internal fun homeColumnPosition(
+            isLeft: Boolean,
+            sideIndex: Int,
+            sideCount: Int,
+            sideMargin: Float,
+            cardWidth: Float,
+        ): FloatArray {
+            val x =
+                if (isLeft) {
+                    sideMargin + cardWidth / 2f
+                } else {
+                    1f - sideMargin - cardWidth / 2f
+                }
+            val step =
+                (UNLOCKED_REGION_BOTTOM - UNLOCKED_REGION_TOP) /
+                    (sideCount - 1).coerceAtLeast(1)
+            val y = UNLOCKED_REGION_TOP + sideIndex * step
+
+            return floatArrayOf(x, y)
+        }
 
         /**
          * Computes the parallax offset in pixels: the sensor value is first
