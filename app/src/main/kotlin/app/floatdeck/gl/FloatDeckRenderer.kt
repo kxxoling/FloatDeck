@@ -270,8 +270,7 @@ class FloatDeckRenderer(
 
     private fun selectRandomLayout() {
         val isLandscape = screenWidthPixels > screenHeightPixels
-        val layouts = if (isLandscape) LANDSCAPE_LAYOUTS else PORTRAIT_LAYOUTS
-        currentLockLayout = layouts[kotlin.random.Random.nextInt(layouts.size)]
+        currentLockLayout = lockLayoutFor(portraitStates.size, isLandscape, kotlin.random.Random)
         layoutSelected = true
     }
 
@@ -335,6 +334,11 @@ class FloatDeckRenderer(
                 )
             }
         }
+
+        // Re-pick the lock layout lazily on the next draw: the new template
+        // may hold another number of portraits than the layout in use was
+        // sized for.
+        layoutSelected = false
     }
 
     private fun loadTextureFromPath(path: String): Triple<Int, Int, Int>? {
@@ -899,9 +903,82 @@ class FloatDeckRenderer(
             return Pair(height * PORTRAIT_ASPECT_RATIO / screenAspect, height)
         }
 
-        /** Rows of the lock layout the settings preview draws for an orientation. */
-        internal fun previewLockRows(isLandscape: Boolean): List<Int> =
-            (if (isLandscape) LANDSCAPE_LAYOUTS else PORTRAIT_LAYOUTS)[0].rows
+        /**
+         * Largest portrait count the layouts are designed for, on the lock
+         * screen and on the home screen. Up to it the lock screen gives every
+         * card its own slot in an even grid that fills the area left free by
+         * the margins, and each home-screen column still leaves two thirds of
+         * every card visible. Not a hard limit: larger counts keep every card
+         * in its own slot too, only the more crowded the more there are.
+         */
+        internal const val LAYOUT_MAX_PORTRAITS = 16
+
+        /** Cards per row at most in a synthesized layout: 4 upright, 5 on its side. */
+        private const val LOCK_MAX_COLUMNS_UPRIGHT = 4
+        private const val LOCK_MAX_COLUMNS_SIDEWAYS = 5
+
+        /**
+         * Picks the lock layout for [count] portraits: a random curated one
+         * when they fill it exactly, else a synthesized layout that spreads
+         * the cards evenly over as few rows as possible, wider rows first.
+         * Pure function for unit testing.
+         *
+         * Without the count, a layout was picked blindly: cards beyond its
+         * capacity all collapsed onto its first slot, and with fewer cards
+         * the lower rows stayed empty and partial rows sat off-centre.
+         */
+        internal fun lockLayoutFor(
+            count: Int,
+            isLandscape: Boolean,
+            random: kotlin.random.Random,
+        ): LockLayout {
+            if (count <= 0) return LockLayout(emptyList())
+            val curated = curatedLayoutsFilling(count, isLandscape)
+            if (curated.isNotEmpty()) return curated[random.nextInt(curated.size)]
+            return evenLockLayout(count, isLandscape)
+        }
+
+        /** Curated layouts of one orientation with exactly [count] slots. */
+        private fun curatedLayoutsFilling(
+            count: Int,
+            isLandscape: Boolean,
+        ): List<LockLayout> {
+            val layouts = if (isLandscape) LANDSCAPE_LAYOUTS else PORTRAIT_LAYOUTS
+            return layouts.filter { it.rows.sum() == count }
+        }
+
+        /**
+         * Layout spreading [count] cards over as few rows as possible, each
+         * with at most [LOCK_MAX_COLUMNS_UPRIGHT] cards upright or
+         * [LOCK_MAX_COLUMNS_SIDEWAYS] on its side. Rows differ by one card
+         * at most, the wider ones first, so none stays empty.
+         */
+        private fun evenLockLayout(
+            count: Int,
+            isLandscape: Boolean,
+        ): LockLayout {
+            val perRow = minOf(count, if (isLandscape) LOCK_MAX_COLUMNS_SIDEWAYS else LOCK_MAX_COLUMNS_UPRIGHT)
+            // ceil(count / perRow), written without count + perRow - 1 so it cannot overflow
+            val rowCount = count / perRow + if (count % perRow == 0) 0 else 1
+            val full = count / rowCount
+            val widerRows = count % rowCount
+            return LockLayout(List(rowCount) { row -> if (row < widerRows) full + 1 else full })
+        }
+
+        /**
+         * Rows of the lock layout the settings preview draws for [count]
+         * portraits in an orientation: one of the layouts the wallpaper may
+         * pick for that count, so the preview cannot drift from it.
+         */
+        internal fun previewLockRows(
+            count: Int,
+            isLandscape: Boolean,
+        ): List<Int> {
+            if (count <= 0) return emptyList()
+            val curated = curatedLayoutsFilling(count, isLandscape).firstOrNull()
+            if (curated != null) return curated.rows
+            return evenLockLayout(count, isLandscape).rows
+        }
 
         /** How many of [totalCount] portraits form the left home-screen column. */
         internal fun leftColumnCount(totalCount: Int): Int = (totalCount + 1) / 2
@@ -919,26 +996,20 @@ class FloatDeckRenderer(
         ): Float = if (isLeft) -7.2f + sideIndex * 1.8f else 7.2f - sideIndex * 1.8f
 
         /**
-         * Computes the default lock-screen position for one portrait as
-         * (x, y) ratios of the screen. The grid fills the area left free by
-         * the margins, so the outer cards' edges sit on the margin lines.
-         * All rows share the pitch of the widest one and narrower rows are
-         * centred. Where the area is shorter than a card, the rows collapse
-         * onto the area's centre instead of spilling out. Pure function for
-         * unit testing and the settings preview.
-         *
-         * @param rows cards per row of the chosen layout, e.g. listOf(4, 4, 4)
-         * @param cardWidth card width as a fraction of the screen width
-         * @param cardHeight card height as a fraction of the screen height
+         * Resolves [index] to its (row, column) slot inside [rows]. An index
+         * beyond the layout's capacity wraps around by it instead of landing
+         * on the first slot: should the layout ever be stale, picked for
+         * fewer portraits than are on screen, the surplus cards spread over
+         * the grid instead of piling onto one slot. Pure function for unit
+         * testing.
          */
-        internal fun lockedGridPosition(
+        internal fun rowColumnFor(
             index: Int,
             rows: List<Int>,
-            margins: PlacementMargins,
-            cardWidth: Float,
-            cardHeight: Float,
-        ): Pair<Float, Float> {
-            var remaining = index
+        ): Pair<Int, Int> {
+            val capacity = rows.sum()
+            if (capacity <= 0) return Pair(0, 0)
+            var remaining = ((index % capacity) + capacity) % capacity
             var targetRow = 0
             var colInRow = 0
             for ((rowIdx, count) in rows.withIndex()) {
@@ -949,9 +1020,35 @@ class FloatDeckRenderer(
                 }
                 remaining -= count
             }
+            return Pair(targetRow, colInRow)
+        }
 
+        /**
+         * Computes the default lock-screen position for one portrait as
+         * (x, y) ratios of the screen. The grid fills the area left free by
+         * the margins, so the outer cards' edges sit on the margin lines.
+         * All rows share the pitch of the widest one and narrower rows are
+         * centred. Where the area is shorter than a card, the rows collapse
+         * onto the area's centre instead of spilling out. Pure function for
+         * unit testing and the settings preview.
+         *
+         * @param rows cards per row of the layout, sized to the portrait count by [lockLayoutFor]
+         * @param cardWidth card width as a fraction of the screen width
+         * @param cardHeight card height as a fraction of the screen height
+         */
+        internal fun lockedGridPosition(
+            index: Int,
+            rows: List<Int>,
+            margins: PlacementMargins,
+            cardWidth: Float,
+            cardHeight: Float,
+        ): Pair<Float, Float> {
             val areaTop = margins.lockTop
             val areaBottom = 1f - margins.lockBottom
+            // No layout, e.g. a template without portraits: nothing to place, so the area's centre.
+            if (rows.isEmpty()) return Pair(0.5f, (areaTop + areaBottom) / 2f)
+
+            val (targetRow, colInRow) = rowColumnFor(index, rows)
             val y =
                 if (areaBottom - areaTop >= cardHeight && rows.size > 1) {
                     areaTop + cardHeight / 2f +
