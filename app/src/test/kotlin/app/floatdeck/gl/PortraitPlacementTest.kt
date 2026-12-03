@@ -191,7 +191,7 @@ class PortraitPlacementTest {
 
         assertEquals(6, FloatDeckRenderer.leftColumnCount(12))
         assertEquals(7, FloatDeckRenderer.leftColumnCount(13))
-        assertEquals(listOf(4, 4, 4), FloatDeckRenderer.previewLockRows(isLandscape = true))
-        assertEquals(listOf(4, 4, 4), FloatDeckRenderer.previewLockRows(isLandscape = false))
+        assertEquals(listOf(4, 4, 4), FloatDeckRenderer.previewLockRows(count = 12, isLandscape = true))
+        assertEquals(listOf(4, 4, 4), FloatDeckRenderer.previewLockRows(count = 12, isLandscape = false))
     }
 }

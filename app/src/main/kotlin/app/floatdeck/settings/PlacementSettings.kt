@@ -369,7 +369,7 @@ private fun BoxScope.PreviewCards(
         }
     val cardWidthDp = width * cardWidth
     val cardHeightDp = height * cardHeight
-    val rows = FloatDeckRenderer.previewLockRows(isLandscape)
+    val rows = FloatDeckRenderer.previewLockRows(total, isLandscape)
     val leftCount = FloatDeckRenderer.leftColumnCount(total)
 
     models.forEachIndexed { index, model ->
