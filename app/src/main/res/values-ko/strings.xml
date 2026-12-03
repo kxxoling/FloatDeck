@@ -117,4 +117,16 @@
     <string name="help_and_about">도움말 및 정보</string>
     <string name="wallpaper_settings_title">배경화면 설정</string>
     <string name="select_template_hint">템플릿을 먼저 선택하면 배경화면 동작을 조정할 수 있어요</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">캐릭터 배치 범위</string>
+    <string name="placement_scene_lock">잠금 화면</string>
+    <string name="placement_scene_home">홈 화면</string>
+    <string name="placement_preview_portrait">세로</string>
+    <string name="placement_preview_landscape">가로</string>
+    <string name="placement_lock_desc">잠금 화면에서 캐릭터와 화면 가장자리 사이의 여백</string>
+    <string name="placement_home_desc">홈 화면에서 각 열과 화면 좌우 가장자리 사이의 여백</string>
+    <string name="placement_margin_top">위 여백</string>
+    <string name="placement_margin_bottom">아래 여백</string>
+    <string name="placement_margin_sides">좌우 여백</string>
 </resources>

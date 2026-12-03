@@ -117,4 +117,16 @@
     <string name="help_and_about">Help &amp; about</string>
     <string name="wallpaper_settings_title">Wallpaper settings</string>
     <string name="select_template_hint">Pick a template first to adjust wallpaper behavior</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">Portrait placement</string>
+    <string name="placement_scene_lock">Lock screen</string>
+    <string name="placement_scene_home">Home screen</string>
+    <string name="placement_preview_portrait">Portrait</string>
+    <string name="placement_preview_landscape">Landscape</string>
+    <string name="placement_lock_desc">Space between the lock-screen portraits and the screen edges</string>
+    <string name="placement_home_desc">Space between the home-screen columns and the screen edges</string>
+    <string name="placement_margin_top">Top margin</string>
+    <string name="placement_margin_bottom">Bottom margin</string>
+    <string name="placement_margin_sides">Side margins</string>
 </resources>

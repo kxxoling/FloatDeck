@@ -117,4 +117,16 @@
     <string name="help_and_about">說明與關於</string>
     <string name="wallpaper_settings_title">桌布設定</string>
     <string name="select_template_hint">先選擇一個範本，即可調整桌布效果</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">立繪擺放區域</string>
+    <string name="placement_scene_lock">鎖定螢幕</string>
+    <string name="placement_scene_home">主畫面</string>
+    <string name="placement_preview_portrait">直向</string>
+    <string name="placement_preview_landscape">橫向</string>
+    <string name="placement_lock_desc">鎖定螢幕上立繪與螢幕邊緣的距離</string>
+    <string name="placement_home_desc">主畫面兩列立繪與螢幕左右邊緣的距離</string>
+    <string name="placement_margin_top">上邊距</string>
+    <string name="placement_margin_bottom">下邊距</string>
+    <string name="placement_margin_sides">左右邊距</string>
 </resources>

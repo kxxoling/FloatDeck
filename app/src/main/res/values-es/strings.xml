@@ -117,4 +117,16 @@
     <string name="help_and_about">Ayuda y acerca de</string>
     <string name="wallpaper_settings_title">Ajustes del fondo</string>
     <string name="select_template_hint">Elige primero una plantilla para ajustar el fondo animado</string>
+
+    <!-- Portrait placement -->
+    <string name="settings_group_placement">Ubicación de los retratos</string>
+    <string name="placement_scene_lock">Pantalla de bloqueo</string>
+    <string name="placement_scene_home">Pantalla de inicio</string>
+    <string name="placement_preview_portrait">Vertical</string>
+    <string name="placement_preview_landscape">Horizontal</string>
+    <string name="placement_lock_desc">Espacio entre los retratos de la pantalla de bloqueo y los bordes de la pantalla</string>
+    <string name="placement_home_desc">Espacio entre las columnas de la pantalla de inicio y los bordes de la pantalla</string>
+    <string name="placement_margin_top">Margen superior</string>
+    <string name="placement_margin_bottom">Margen inferior</string>
+    <string name="placement_margin_sides">Márgenes laterales</string>
 </resources>
