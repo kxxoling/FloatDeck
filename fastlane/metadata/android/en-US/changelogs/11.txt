@@ -1,0 +1,3 @@
+• New "Portrait placement" card in the wallpaper settings: set the space between the portraits and the screen edges on the lock screen (top, bottom, sides) and the home screen (sides).
+• Live portrait and landscape previews, drawn to the device's aspect ratio with the selected template's portraits.
+• Margin changes take effect on the wallpaper without reloading the template.
